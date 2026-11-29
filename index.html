@@ -72,6 +72,21 @@ nav.tabs button.alert-tog.show{display:flex}
 .conf-card .teamhead .conf-hlogo{width:36px;height:36px;object-fit:contain}
 .cfp-card .teamhead .conf-hlogo{width:36px;height:36px;object-fit:contain}
 .cfp-body.collapsed{display:none}
+.cfp-track{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:calc(50% - 6px);column-gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px;margin-top:4px}
+.cfp-track::-webkit-scrollbar{display:none}
+.cfp-lines{position:absolute;left:0;top:0;pointer-events:none;z-index:0}
+.cfp-col{scroll-snap-align:start;display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
+.cfp-col .cfp-rd{flex-direction:column;gap:1px;margin:8px 0 6px}
+.cfp-col .cfp-rd span:last-child{font-size:.7rem}
+.cfp-games{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.cfp-col .cfp-g{margin:0;background:var(--card)}
+.cfp-col .cfp-g.ute{box-shadow:none;border-width:1.5px}
+.cfp-col .cfp-g .cfp-t{grid-template-columns:16px 20px minmax(0,1fr) 12px;gap:5px;padding:6px 6px;font-size:.82rem}
+.cfp-col .cfp-t img{width:20px;height:20px}
+.cfp-col .cfp-t .sd{font-size:.7rem}
+.cfp-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
+.cfp-dot{width:6px;height:6px;border-radius:3px;background:#d0d0d0;transition:width .2s}
+.cfp-dot.on{width:18px;background:#888}
 .cfp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .cfp-top .cfp-tag{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cfp-hint{font-size:.75rem;color:#999;white-space:nowrap}
@@ -1177,7 +1192,7 @@ setTimeout(liveSchedule,0);
    leaders get auto-bids (a G5 team is guaranteed one; FALLBACK_G5 is used if none is ranked), the rest fill
    by rank, seeds follow rank. Tap a team to pick it; picks carry forward and are saved per seeding. --- */
 var CFP=(function(){
-  var FALLBACK={asof:'CFP rankings, Nov 24',seeds:[[61,'Georgia'],[254,'Utah'],[251,'Texas'],[87,'Notre Dame'],[2633,'Tennessee'],[333,'Alabama'],[2390,'Miami'],[154,'Wake Forest'],[26,'UCLA'],[252,'BYU'],[2641,'Texas Tech'],[2335,'Liberty']]};
+  var FALLBACK={asof:'Nov 24',seeds:[[61,'Georgia'],[254,'Utah'],[251,'Texas'],[87,'Notre Dame'],[2633,'Tennessee'],[333,'Alabama'],[2390,'Miami'],[154,'Wake Forest'],[26,'UCLA'],[252,'BYU'],[2641,'Texas Tech'],[2335,'Liberty']]};
   var FALLBACK_G5=[2335,'Liberty'];
   var P4={'1':1,'4':1,'5':1,'8':1},INDEP='18';
   var card=document.querySelector('.cfp-card');if(!card)return null;
@@ -1207,31 +1222,52 @@ var CFP=(function(){
     fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
       var c=(j.rankings||[]).filter(function(r){return r.type==='cfp';})[0];if(!c||!c.ranks||c.ranks.length<12)return;
       var d=new Date(c.date);var seeds=seedsFrom(c.ranks);if(seeds.length!==12)return;
-      D={asof:'CFP rankings, '+MO[d.getUTCMonth()]+' '+d.getUTCDate(),seeds:seeds};loadPicks();render();
+      D={asof:MO[d.getUTCMonth()]+' '+d.getUTCDate(),seeds:seeds};loadPicks();render();
     }).catch(function(){});
   }
   function team(n){var x=D.seeds[n-1];return x?{sd:n,id:x[0],nm:x[1]}:null;}
   /* game tree: each game has two slots; a slot is a seed number or another game id */
   var G={f1:[5,12],f2:[8,9],f3:[7,10],f4:[6,11],q1:[1,'f2'],q4:[4,'f1'],q2:[2,'f3'],q3:[3,'f4'],s1:['q1','q4'],s2:['q2','q3'],ch:['s1','s2']};
-  var LBL={f1:'5/12',f2:'8/9',f3:'7/10',f4:'6/11',q1:'1 vs 8/9',q4:'4 vs 5/12',q2:'2 vs 7/10',q3:'3 vs 6/11',s1:'semifinal',s2:'semifinal'};
-  function slot(v){if(typeof v==='number')return team(v);var w=picks[v];if(w&&inGame(v,w))return team(w);return {sd:'',id:0,nm:'Winner '+LBL[v],tbd:true,from:v};}
+  var LBL={f1:'5/12 winner',f2:'8/9 winner',f3:'7/10 winner',f4:'6/11 winner',q1:'QF winner',q4:'QF winner',q2:'QF winner',q3:'QF winner',s1:'Semi winner',s2:'Semi winner'};
+  function slot(v){if(typeof v==='number')return team(v);var w=picks[v];if(w&&inGame(v,w))return team(w);return {sd:'',id:0,nm:LBL[v],tbd:true,from:v};}
   function inGame(g,sd){return G[g].some(function(v){var t=slot(v);return t&&t.sd===sd;});}
   function hasUtah(v){var t=slot(v);if(t&&t.id===254)return true;if(t&&t.tbd&&G[t.from])return G[t.from].some(hasUtah);return false;}
   function row(g,x){var me=x.id===254,won=!x.tbd&&picks[g]===x.sd,lost=!x.tbd&&picks[g]&&picks[g]!==x.sd&&inGame(g,picks[g]);
     var src='logos/ncaa/'+x.id+'.png',fb='https://a.espncdn.com/i/teamlogos/ncaa/500/'+x.id+'.png';
     return '<div class="cfp-t'+(me?' me':'')+(x.tbd?' cfp-x':' cfp-pick')+(won?' won':'')+(lost?' lost':'')+'"'+(x.tbd?'':' data-g="'+g+'" data-sd="'+x.sd+'"')+'><span class="sd">'+x.sd+'</span>'+(x.id?'<img src="'+src+'" alt="" onerror="if(this.src!==\''+fb+'\')this.src=\''+fb+'\'">':'<img alt="">')+'<span class="nm">'+x.nm+'</span><span class="ck">'+(won?'&#10003;':'')+'</span></div>';}
   function game(g){var a=slot(G[g][0]),b=slot(G[g][1]);return '<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'">'+row(g,a)+row(g,b)+'</div>';}
-  function rd(n,d){return '<div class="cfp-rd"><span>'+n+'</span><span>'+d+'</span></div>';}
+  var COLS=[['First round','Dec 18–19',['f2','f1','f3','f4']],['Quarterfinals','Dec 30 · Jan 1',['q1','q4','q2','q3']],['Semifinals','Jan 14 · 15',['s1','s2']],['Title','Jan 25 · Las Vegas',['ch']]];
+  var PARENT={f2:'q1',f1:'q4',f3:'q2',f4:'q3',q1:'s1',q4:'s1',q2:'s2',q3:'s2',s1:'ch',s2:'ch'};
+  function game(g){return '<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'" data-gm="'+g+'">'+row(g,slot(G[g][0]))+row(g,slot(G[g][1]))+'</div>';}
+  function lines(){
+    var tr=body.querySelector('.cfp-track'),sv=body.querySelector('.cfp-lines');if(!tr||!sv)return;
+    var R=tr.getBoundingClientRect(),W=tr.scrollWidth,H=tr.scrollHeight,d='',du='';
+    sv.setAttribute('width',W);sv.setAttribute('height',H);sv.setAttribute('viewBox','0 0 '+W+' '+H);
+    Object.keys(PARENT).forEach(function(c){var a=tr.querySelector('[data-gm="'+c+'"]'),b=tr.querySelector('[data-gm="'+PARENT[c]+'"]');if(!a||!b)return;
+      var ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+      var x1=ra.right-R.left+tr.scrollLeft,y1=ra.top+ra.height/2-R.top,x2=rb.left-R.left+tr.scrollLeft,y2=rb.top+rb.height/2-R.top,xm=(x1+x2)/2;
+      var p='M'+x1+' '+y1+'H'+xm+'V'+y2+'H'+x2;
+      if(a.classList.contains('ute')&&b.classList.contains('ute'))du+=p;else d+=p;});
+    sv.innerHTML='<path d="'+d+'" fill="none" stroke="#c8c8c8" stroke-width="1.5"/><path d="'+du+'" fill="none" stroke="#CC0000" stroke-width="2"/>';
+  }
+  function dots(){var tr=body.querySelector('.cfp-track');if(!tr)return;var col=tr.querySelector('.cfp-col'),w=col?col.getBoundingClientRect().width+12:1,i=Math.round(tr.scrollLeft/w);
+    body.querySelectorAll('.cfp-dot').forEach(function(el,k){el.classList.toggle('on',k===Math.min(i,2));});}
+  var lastScroll=0;
   function render(){
+    var old=body.querySelector('.cfp-track');if(old)lastScroll=old.scrollLeft;
     var champ=picks.ch&&inGame('ch',picks.ch)?team(picks.ch):null;
-    var h='<div class="cfp-top"><span class="cfp-tag">Projected from '+D.asof+'</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
-    h+=rd('First round','Dec 18–19 · campus sites')+game('f1')+game('f2')+game('f3')+game('f4');
-    h+=rd('Quarterfinals','Dec 30 · Jan 1')+game('q1')+game('q4')+game('q2')+game('q3');
-    h+=rd('Semifinals','Jan 14 Orange · Jan 15 Sugar')+game('s1')+game('s2');
-    h+=rd('Championship','Mon Jan 25 · Las Vegas')+game('ch');
+    var h='<div class="cfp-top"><span class="cfp-tag">Projected · '+D.asof+' rankings</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
+    h+='<div class="cfp-track"><svg class="cfp-lines" aria-hidden="true"></svg>';
+    COLS.forEach(function(c){h+='<div class="cfp-col"><div class="cfp-rd"><span>'+c[0]+'</span><span>'+c[1]+'</span></div><div class="cfp-games">'+c[2].map(game).join('')+'</div></div>';});
+    h+='</div><div class="cfp-dots"><span class="cfp-dot on"></span><span class="cfp-dot"></span><span class="cfp-dot"></span></div>';
     if(champ)h+='<div class="cfp-champ'+(champ.id===254?' me':'')+'">Your champion: <b>'+champ.nm+'</b></div>';
     body.innerHTML=h;
+    var tr=body.querySelector('.cfp-track');tr.scrollLeft=lastScroll;
+    tr.addEventListener('scroll',dots,{passive:true});
+    requestAnimationFrame(function(){lines();dots();});
+    body.querySelectorAll('.cfp-t img').forEach(function(im){im.addEventListener('load',lines);});
   }
+  window.addEventListener('resize',function(){if(!th.classList.contains('collapsed'))lines();});
   body.addEventListener('click',function(e){
     if(e.target.closest('.cfp-reset')){picks={};savePicks();render();return;}
     var r=e.target.closest('.cfp-pick');if(!r)return;var g=r.getAttribute('data-g'),sd=+r.getAttribute('data-sd');
@@ -1242,7 +1278,7 @@ var CFP=(function(){
     savePicks();render();
   });
   loadPicks();render();
-  th.addEventListener('click',function(){var c=th.classList.toggle('collapsed');body.classList.toggle('collapsed',c);if(!c)fetchRanks();});
+  th.addEventListener('click',function(){var c=th.classList.toggle('collapsed');body.classList.toggle('collapsed',c);if(!c){requestAnimationFrame(lines);fetchRanks();}});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!th.classList.contains('collapsed'))fetchRanks();});
   return {refresh:fetchRanks};
 })();
