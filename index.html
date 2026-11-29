@@ -158,6 +158,21 @@ td.opp{line-height:1.3;vertical-align:middle}
 
 /* Cost tracker */
 .costcard{background:var(--card);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:18px 20px;margin-bottom:18px}
+.cr{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cr-ic.logo-pill img,.cr-ic img{width:32px;height:32px;border-radius:6px}
+.cr-nm{font-size:.9rem;font-weight:600;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-nm small{display:block;font-size:.75rem;font-weight:400;color:#888;overflow:hidden;text-overflow:ellipsis}
+.cr b{font-size:.92rem;white-space:nowrap}
+.cr-total{border-bottom:0}.cr-total .cr-nm,.cr-total b{font-size:1rem;font-weight:800}
+.cr-owned{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#888;padding:4px 0 10px}
+.cr-owned .cr-ic img{width:24px;height:24px}
+.hist{border-top:1px solid var(--line);padding-top:8px}
+.hist summary{font-size:.88rem;font-weight:700;cursor:pointer;padding:4px 0}
+.hr{display:grid;grid-template-columns:52px 24px 1fr auto;align-items:center;gap:8px;padding:5px 0;font-size:.82rem;border-bottom:1px dashed var(--line)}
+.hr:last-child{border-bottom:0}
+.hr-d{color:#888}.hr .cr-ic img{width:22px;height:22px;border-radius:4px}
+.hr-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr b{white-space:nowrap}
 .costcard h3{margin:0 0 12px;font-size:1.05rem}
 .bignum{font-size:2.1rem;font-weight:800;letter-spacing:-.02em}
 .bignum small{font-size:.88rem;font-weight:600;color:#777}
@@ -443,36 +458,29 @@ tr.played:hover td.app>*,tr.played:hover td.opp>div>:not(.wl-slot){opacity:.7}
 
 <section id="plan" class="panel">
   <div class="costcard">
-    <h3>Season Cost Tracker</h3>
-    <div class="bignum"><span id="committed">$0.00</span> <small>committed of <b>$440.61</b> planned (incl. tax)</small></div>
-    <div class="bar"><div id="barfill"></div></div>
-    <div class="mini" id="remain">Check off each step below and this updates automatically.</div>
-    <div class="mini" style="margin-top:3px">Est. with UT tax (~7.15%): <b id="tax-total">$0.00</b> of <b>$440.61</b></div>
-    <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
-    <div class="svc"><span><span class="pill yt" data-svc="yt" style="font-size:.65rem;padding:1px 6px">ST</span> NFL Sunday Ticket — standalone, new acct (season; Hannah's Google account, 4 payments of $54.72, paid off Nov 27)</span><span>$204.00 <span class="tax-chip">+$14.59 tax</span></span></div>
-    <div class="svc"><span><span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> ESPN Unlimited + Disney+ — $38.62/mo all-in &times; 4 (through Dec 28) + $9.66 no-ads upgrade</span><span>$153.19 <span class="tax-chip">+$10.95 tax</span></span></div>
-    <div class="svc"><span><span class="pill fox" data-svc="fox" style="font-size:.65rem;padding:1px 6px">FOX</span> Fox One — $21.45/mo all-in &times; 2 (Sep 16 and Nov 14; canceled Nov 29, access through Dec 14)</span><span>$40.04 <span class="tax-chip">+$2.86 tax</span></span></div>
-    <div class="svc"><span><span class="pill nfl" data-svc="nfl" style="font-size:.65rem;padding:1px 6px">NFL</span> NFL+ — $7.50 all-in &times; 2 (Aug 13 and Oct 25)</span><span>$13.98 <span class="tax-chip">+$1.00 tax</span></span></div>
-    <div class="svc"><span><span class="pill prime" data-svc="prime" style="font-size:.65rem;padding:1px 6px">Prime</span> Amazon Prime, <span class="pill pcock" data-svc="pcock" style="font-size:.65rem;padding:1px 6px">PCK</span> Peacock + <span class="pill pplus" data-svc="pplus" style="font-size:.65rem;padding:1px 6px">P+</span> Paramount+ — already owned</span><span>$0.00</span></div>
-    <div class="svc" style="border:0;color:#999"><span>Contingency: <span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> extra months, only if the Utes or Steelers are still playing after Dec 28</span><span>+$38.62/mo <span class="tax-chip">+$2.76 tax</span></span></div>
-    <div class="svc" style="border-top:2px solid var(--line);margin-top:6px;padding-top:6px;color:#666"><span>Est. UT sales tax (~7.15% Cache County)</span><span>$29.40</span></div>
-    <div class="svc" style="font-weight:800;border:0;font-size:.92rem"><span>Est. total with tax</span><span>$440.61</span></div>
-    <h3 style="margin:18px 0 8px">Payment history</h3>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Aug 13</span><span class="pill nfl" data-svc="nfl" style="font-size:.65rem;padding:1px 6px">NFL</span> NFL+ preseason month</span><span>$7.50</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Aug 27</span><span class="pill yt" data-svc="yt" style="font-size:.65rem;padding:1px 6px">ST</span> Sunday Ticket, 1 of 4</span><span>$54.72</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Aug 30</span><span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> ESPN bundle, month 1</span><span>$38.62</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Aug 31</span><span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> No-ads upgrade</span><span>$9.66</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Sep 16</span><span class="pill fox" data-svc="fox" style="font-size:.65rem;padding:1px 6px">FOX</span> Fox One, month 1</span><span>$21.45</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Sep 27</span><span class="pill yt" data-svc="yt" style="font-size:.65rem;padding:1px 6px">ST</span> Sunday Ticket, 2 of 4</span><span>$54.72</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Sep 29</span><span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> ESPN bundle, month 2</span><span>$38.62</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Oct 25</span><span class="pill nfl" data-svc="nfl" style="font-size:.65rem;padding:1px 6px">NFL</span> NFL+ for the Paris game</span><span>$7.50</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Oct 27</span><span class="pill yt" data-svc="yt" style="font-size:.65rem;padding:1px 6px">ST</span> Sunday Ticket, 3 of 4</span><span>$54.72</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Oct 29</span><span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> ESPN bundle, month 3</span><span>$38.62</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Nov 14</span><span class="pill fox" data-svc="fox" style="font-size:.65rem;padding:1px 6px">FOX</span> Fox One, month 2</span><span>$21.45</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Nov 27</span><span class="pill yt" data-svc="yt" style="font-size:.65rem;padding:1px 6px">ST</span> Sunday Ticket, 4 of 4</span><span>$54.72</span></div>
-    <div class="svc"><span><span style="display:inline-block;width:78px;color:#888">Nov 29</span><span class="pill espn" data-svc="espn" style="font-size:.65rem;padding:1px 6px">ESPN</span> ESPN, month 4 <span style="color:#999">(due)</span></span><span>$38.62</span></div>
-    <div class="svc" style="font-weight:800;border:0;font-size:.92rem"><span>Actual season total so far</span><span>$440.92</span></div>
-    <div class="mini">Checked against every receipt on Nov 29, including Sunday Ticket on Hannah's account. Actual tax ran $0.31 over the estimate above.</div>
+    <h3>Season Cost</h3>
+    <div class="cr"><span class="cr-ic" data-svc="yt"></span><div class="cr-nm">Sunday Ticket<small>4 payments, Aug to Nov</small></div><b>$218.88</b></div>
+    <div class="cr"><span class="cr-ic" data-svc="espn"></span><div class="cr-nm">ESPN + Disney+<small>4 months + 1 ad-free month</small></div><b>$164.14</b></div>
+    <div class="cr"><span class="cr-ic" data-svc="fox"></span><div class="cr-nm">Fox One<small>2 months</small></div><b>$42.90</b></div>
+    <div class="cr"><span class="cr-ic" data-svc="nfl"></span><div class="cr-nm">NFL+<small>2 months</small></div><b>$15.00</b></div>
+    <div class="cr cr-total"><span></span><div class="cr-nm">Total paid</div><b>$440.92</b></div>
+    <div class="cr-owned">Already owned <span class="cr-ic" data-svc="prime"></span><span class="cr-ic" data-svc="pcock"></span><span class="cr-ic" data-svc="pplus"></span></div>
+    <details class="hist"><summary>Payment history</summary>
+      <div class="hr"><span class="hr-d">Aug 13</span><span class="cr-ic" data-svc="nfl"></span><span class="hr-nm">NFL+</span><b>$7.50</b></div>
+      <div class="hr"><span class="hr-d">Aug 27</span><span class="cr-ic" data-svc="yt"></span><span class="hr-nm">Sunday Ticket 1/4</span><b>$54.72</b></div>
+      <div class="hr"><span class="hr-d">Aug 30</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN</span><b>$38.62</b></div>
+      <div class="hr"><span class="hr-d">Aug 31</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN ad-free</span><b>$9.66</b></div>
+      <div class="hr"><span class="hr-d">Sep 16</span><span class="cr-ic" data-svc="fox"></span><span class="hr-nm">Fox One</span><b>$21.45</b></div>
+      <div class="hr"><span class="hr-d">Sep 27</span><span class="cr-ic" data-svc="yt"></span><span class="hr-nm">Sunday Ticket 2/4</span><b>$54.72</b></div>
+      <div class="hr"><span class="hr-d">Sep 29</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN</span><b>$38.62</b></div>
+      <div class="hr"><span class="hr-d">Oct 25</span><span class="cr-ic" data-svc="nfl"></span><span class="hr-nm">NFL+</span><b>$7.50</b></div>
+      <div class="hr"><span class="hr-d">Oct 27</span><span class="cr-ic" data-svc="yt"></span><span class="hr-nm">Sunday Ticket 3/4</span><b>$54.72</b></div>
+      <div class="hr"><span class="hr-d">Oct 29</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN</span><b>$38.62</b></div>
+      <div class="hr"><span class="hr-d">Nov 14</span><span class="cr-ic" data-svc="fox"></span><span class="hr-nm">Fox One</span><b>$21.45</b></div>
+      <div class="hr"><span class="hr-d">Nov 27</span><span class="cr-ic" data-svc="yt"></span><span class="hr-nm">Sunday Ticket 4/4</span><b>$54.72</b></div>
+      <div class="hr"><span class="hr-d">Nov 29</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN</span><b>$38.62</b></div>
+    </details>
+    <div style="display:none"><span id="committed"></span><div id="barfill"></div><div id="remain"></div><b id="tax-total"></b></div>
   </div>
   <div id="checklist"></div>
   
