@@ -1192,7 +1192,7 @@ setTimeout(liveSchedule,0);
    leaders get auto-bids (a G5 team is guaranteed one; FALLBACK_G5 is used if none is ranked), the rest fill
    by rank, seeds follow rank. Tap a team to pick it; picks carry forward and are saved per seeding. --- */
 var CFP=(function(){
-  var FALLBACK={asof:'Nov 24',seeds:[[61,'Georgia'],[254,'Utah'],[251,'Texas'],[87,'Notre Dame'],[2633,'Tennessee'],[333,'Alabama'],[2390,'Miami'],[154,'Wake Forest'],[26,'UCLA'],[252,'BYU'],[2641,'Texas Tech'],[2335,'Liberty']]};
+  var FALLBACK={tag:'Expected bracket · consensus',after:'2026-11-25',seeds:[[61,'Georgia'],[254,'Utah'],[87,'Notre Dame'],[2390,'Miami'],[251,'Texas'],[2633,'Tennessee'],[84,'Indiana'],[154,'Wake Forest'],[252,'BYU'],[2641,'Texas Tech'],[2294,'Iowa'],[68,'Boise State']]};
   var FALLBACK_G5=[2335,'Liberty'];
   var P4={'1':1,'4':1,'5':1,'8':1},INDEP='18';
   var card=document.querySelector('.cfp-card');if(!card)return null;
@@ -1221,8 +1221,8 @@ var CFP=(function(){
     if(Date.now()-loadedAt<5*60000)return;loadedAt=Date.now();
     fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
       var c=(j.rankings||[]).filter(function(r){return r.type==='cfp';})[0];if(!c||!c.ranks||c.ranks.length<12)return;
-      var d=new Date(c.date);var seeds=seedsFrom(c.ranks);if(seeds.length!==12)return;
-      D={asof:MO[d.getUTCMonth()]+' '+d.getUTCDate(),seeds:seeds};loadPicks();render();
+      var d=new Date(c.date);if(c.date<FALLBACK.after)return;var seeds=seedsFrom(c.ranks);if(seeds.length!==12)return;
+      D={tag:'Projected · '+MO[d.getUTCMonth()]+' '+d.getUTCDate()+' rankings',seeds:seeds};loadPicks();render();
     }).catch(function(){});
   }
   function team(n){var x=D.seeds[n-1];return x?{sd:n,id:x[0],nm:x[1]}:null;}
@@ -1256,7 +1256,7 @@ var CFP=(function(){
   function render(){
     var old=body.querySelector('.cfp-track');if(old)lastScroll=old.scrollLeft;
     var champ=picks.ch&&inGame('ch',picks.ch)?team(picks.ch):null;
-    var h='<div class="cfp-top"><span class="cfp-tag">Projected · '+D.asof+' rankings</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
+    var h='<div class="cfp-top"><span class="cfp-tag">'+D.tag+'</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
     h+='<div class="cfp-track"><svg class="cfp-lines" aria-hidden="true"></svg>';
     COLS.forEach(function(c){h+='<div class="cfp-col"><div class="cfp-rd"><span>'+c[0]+'</span><span>'+c[1]+'</span></div><div class="cfp-games">'+c[2].map(game).join('')+'</div></div>';});
     h+='</div><div class="cfp-dots"><span class="cfp-dot on"></span><span class="cfp-dot"></span><span class="cfp-dot"></span></div>';
