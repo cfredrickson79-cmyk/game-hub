@@ -70,6 +70,22 @@ nav.tabs button.alert-tog.show{display:flex}
 #tab-plan.active{border-bottom-color:#A5ACAF;background:rgba(165,172,175,.16)}
 #tab-conf.active{border-bottom-color:#00539B;background:rgba(0,83,155,.08)}
 .conf-card .teamhead .conf-hlogo{width:36px;height:36px;object-fit:contain}
+.cfp-card .teamhead .conf-hlogo{width:36px;height:36px;object-fit:contain}
+.cfp-body.collapsed{display:none}
+.cfp-body{padding:6px 12px 12px}
+.cfp-tag{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8a6d00;background:#fff4cc;border-radius:6px;padding:3px 8px;margin:6px 0 2px}
+.cfp-rd{margin:14px 0 6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#999;display:flex;justify-content:space-between;gap:8px}
+.cfp-rd span:last-child{font-weight:600;letter-spacing:0;text-transform:none}
+.cfp-g{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;overflow:hidden}
+.cfp-g.ute{border-color:#CC0000;box-shadow:inset 4px 0 0 #CC0000}
+.cfp-t{display:grid;grid-template-columns:22px 24px 1fr;align-items:center;gap:8px;padding:6px 10px;font-size:.88rem;white-space:nowrap}
+.cfp-t+.cfp-t{border-top:1px dashed var(--line)}
+.cfp-t .sd{color:#999;font-size:.75rem;text-align:right;font-variant-numeric:tabular-nums}
+.cfp-t img{width:24px;height:24px;object-fit:contain}
+.cfp-t .nm{overflow:hidden;text-overflow:ellipsis}
+.cfp-t.me .nm{font-weight:800;color:#CC0000}
+.cfp-t.cfp-x .nm{color:#999}
+.cfp-t.cfp-x img{visibility:hidden}
 .conf-card .conf-body.collapsed{display:none}
 .conf-body{padding:4px 0 0}
 .cf-row{display:grid;grid-template-columns:30px 1fr 64px 64px;align-items:center;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:.9rem}
@@ -532,9 +548,9 @@ tr.played:hover td.app>*,tr.played:hover td.opp>div>:not(.wl-slot){opacity:.7}
     <div class="teamhead"><img class="conf-hlogo" src="logos/nfl/pit.png" alt=""><h2>AFC North</h2><span class="collapse-arrow"></span></div>
     <div class="conf-body"></div>
   </div>
-  <div class="teamcard utes conf-card" data-conf="b12">
-    <div class="teamhead"><img class="conf-hlogo" src="logos/ncaa/254.png" alt=""><h2>Big 12</h2><span class="collapse-arrow"></span></div>
-    <div class="conf-body"></div>
+  <div class="teamcard utes cfp-card">
+    <div class="teamhead collapsed"><img class="conf-hlogo" src="logos/ncaa/254.png" alt=""><h2>Playoff Bracket</h2><span class="collapse-arrow"></span></div>
+    <div class="cfp-body collapsed"></div>
   </div>
 </div>
 </section>
@@ -1220,6 +1236,33 @@ function renderKickClocks(){
 }
 renderKickClocks();
 setTimeout(liveSchedule,0);
+
+/* --- CFP bracket (Conf tab). status 'projected' until Selection Day Dec 6; then swap SEEDS for the real field. --- */
+var CFP={status:'projected',asof:'latest CFP rankings',
+  seeds:[[61,'Georgia'],[254,'Utah'],[251,'Texas'],[87,'Notre Dame'],[2633,'Tennessee'],[333,'Alabama'],[2390,'Miami'],[154,'Wake Forest'],[26,'UCLA'],[252,'BYU'],[2641,'Texas Tech'],[2335,'Liberty']]};
+(function(){
+  var card=document.querySelector('.cfp-card');if(!card)return;
+  var th=card.querySelector('.teamhead'),body=card.querySelector('.cfp-body');
+  var hl=card.querySelector('.conf-hlogo');if(hl&&customLogos.utes&&customLogos.utes.src)hl.src=customLogos.utes.src;
+  function t(n){var x=CFP.seeds[n-1];return {sd:n,id:x[0],nm:x[1]};}
+  function w(a,b){return {sd:'',id:0,nm:'Winner '+a+'/'+b,tbd:true,has:[a,b]};}
+  function row(x){var me=x.id===254,src='logos/ncaa/'+x.id+'.png',fb='https://a.espncdn.com/i/teamlogos/ncaa/500/'+x.id+'.png';
+    return '<div class="cfp-t'+(me?' me':'')+(x.tbd?' cfp-x':'')+'"><span class="sd">'+x.sd+'</span>'+(x.id?'<img src="'+src+'" alt="" onerror="if(this.src!==\''+fb+'\')this.src=\''+fb+'\'">':'<img alt="">')+'<span class="nm">'+x.nm+'</span></div>';}
+  function utesIn(x){return x.id===254||(x.has&&x.has.indexOf(2)>=0);}
+  function g(a,b){return '<div class="cfp-g'+(utesIn(a)||utesIn(b)?' ute':'')+'">'+row(a)+row(b)+'</div>';}
+  function rd(n,d){return '<div class="cfp-rd"><span>'+n+'</span><span>'+d+'</span></div>';}
+  function render(){
+    var h=CFP.status==='projected'?'<span class="cfp-tag">Projected from the '+CFP.asof+' · real bracket Sun Dec 6</span>':'';
+    h+=rd('First round','Dec 18–19 · campus sites')+g(t(5),t(12))+g(t(8),t(9))+g(t(7),t(10))+g(t(6),t(11));
+    h+=rd('Quarterfinals','Dec 30 · Jan 1')+g(t(1),w(8,9))+g(t(4),w(5,12))+g(t(2),w(7,10))+g(t(3),w(6,11));
+    var s1={sd:'',id:0,nm:'Winner, 1 vs 8/9',tbd:true},s4={sd:'',id:0,nm:'Winner, 4 vs 5/12',tbd:true},s2={sd:'',id:0,nm:'Winner, 2 vs 7/10',tbd:true,has:[2]},s3={sd:'',id:0,nm:'Winner, 3 vs 6/11',tbd:true};
+    h+=rd('Semifinals','Jan 14 Orange · Jan 15 Sugar')+g(s1,s4)+g(s2,s3);
+    h+=rd('Championship','Mon Jan 25 · Las Vegas')+g({sd:'',id:0,nm:'Semifinal winner',tbd:true},{sd:'',id:0,nm:'Semifinal winner',tbd:true,has:[2]});
+    body.innerHTML=h;
+  }
+  render();
+  th.addEventListener('click',function(){var c=th.classList.toggle('collapsed');body.classList.toggle('collapsed',c);});
+})();
 /* Re-check ESPN when the home-screen app comes back on screen and every 15 min while open (Android resumes without reloading). */
 (function(){
   var last=Date.now();
