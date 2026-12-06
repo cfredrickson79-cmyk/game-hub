@@ -218,7 +218,10 @@ td.opp{line-height:1.3;vertical-align:middle}
 .hist summary{font-size:.88rem;font-weight:700;cursor:pointer;padding:4px 0}
 .hr{display:grid;grid-template-columns:52px 24px 1fr auto;align-items:center;gap:8px;padding:5px 0;font-size:.82rem;border-bottom:1px dashed var(--line)}
 .hr:last-child{border-bottom:0}
-.hr-d{color:#888}.hr .cr-ic img{width:22px;height:22px;border-radius:4px}
+.opp-tbd{font-size:.8rem;color:#666;white-space:nowrap}
+.hr-d{color:#888}
+.hr-plan .hr-nm,.hr-plan b{color:#888;font-style:italic}
+.cr-total .cr-nm small{font-weight:400}.hr .cr-ic img{width:22px;height:22px;border-radius:4px}
 .hr-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hr b{white-space:nowrap}
 .costcard h3{margin:0 0 12px;font-size:1.05rem}
@@ -514,10 +517,11 @@ tr.played:hover td.app>*,tr.played:hover td.opp>div>:not(.wl-slot){opacity:.7}
   <div class="costcard">
     <h3>Season Cost</h3>
     <div class="cr"><span class="cr-ic" data-svc="yt"></span><div class="cr-nm">Sunday Ticket<small>4 payments, Aug to Nov</small></div><b>$218.88</b></div>
-    <div class="cr"><span class="cr-ic" data-svc="espn"></span><div class="cr-nm">ESPN + Disney+<small>4 months + 1 ad-free month</small></div><b>$164.14</b></div>
+    <div class="cr"><span class="cr-ic" data-svc="espn"></span><div class="cr-nm">ESPN + Disney+<small>5 months + ad-free month</small></div><b>$202.76</b></div>
     <div class="cr"><span class="cr-ic" data-svc="fox"></span><div class="cr-nm">Fox One<small>2 months</small></div><b>$42.90</b></div>
     <div class="cr"><span class="cr-ic" data-svc="nfl"></span><div class="cr-nm">NFL+<small>2 months</small></div><b>$15.00</b></div>
-    <div class="cr cr-total"><span></span><div class="cr-nm">Total paid</div><b>$440.92</b></div>
+    <div class="cr"><span class="cr-ic" data-svc="max"></span><div class="cr-nm">HBO Max<small>1 month from Dec 19</small></div><b>$19.84</b></div>
+    <div class="cr cr-total"><span></span><div class="cr-nm">Season total<small>$440.92 paid · $58.46 to come</small></div><b>$499.38</b></div>
     <div class="cr-owned">Already owned <span class="cr-ic" data-svc="prime"></span><span class="cr-ic" data-svc="pcock"></span><span class="cr-ic" data-svc="pplus"></span></div>
     <details class="hist"><summary>Payment history</summary>
       <div class="hr"><span class="hr-d">Aug 13</span><span class="cr-ic" data-svc="nfl"></span><span class="hr-nm">NFL+</span><b>$7.50</b></div>
@@ -533,6 +537,8 @@ tr.played:hover td.app>*,tr.played:hover td.opp>div>:not(.wl-slot){opacity:.7}
       <div class="hr"><span class="hr-d">Nov 14</span><span class="cr-ic" data-svc="fox"></span><span class="hr-nm">Fox One</span><b>$21.45</b></div>
       <div class="hr"><span class="hr-d">Nov 27</span><span class="cr-ic" data-svc="yt"></span><span class="hr-nm">Sunday Ticket 4/4</span><b>$54.72</b></div>
       <div class="hr"><span class="hr-d">Nov 29</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN</span><b>$38.62</b></div>
+      <div class="hr hr-plan"><span class="hr-d">Dec 19</span><span class="cr-ic" data-svc="max"></span><span class="hr-nm">HBO Max (planned)</span><b>$19.84</b></div>
+      <div class="hr hr-plan"><span class="hr-d">Dec 29</span><span class="cr-ic" data-svc="espn"></span><span class="hr-nm">ESPN (planned)</span><b>$38.62</b></div>
     </details>
     <div style="display:none"><span id="committed"></span><div id="barfill"></div><div id="remain"></div><b id="tax-total"></b></div>
   </div>
@@ -567,7 +573,7 @@ var SVC_META={
   fox:{label:'FOX',bg:'fox',dw:48,dh:48},
   nfl:{label:'NFL+',bg:'nfl',dw:48,dh:48},
   tbd:{label:'TBD',bg:'tbd',dw:48,dh:48},
-  max:{label:'Max',bg:'max',dw:48,dh:48},
+  max:{label:'HBO Max',bg:'max',dw:48,dh:48},
   pplus:{label:'Paramount+',bg:'pplus',dw:48,dh:48}
 };
 
@@ -615,7 +621,8 @@ var utes=[
  ["Sat Nov 14","at Arizona","5:30p","fox","arizona"],
  ["Sat Nov 21","at TCU","7:00p","fox","tcu"],
  ["Fri Nov 27","vs West Virginia","7:00p","fox","west_virginia"],
- ["Fri Dec 4","vs Texas Tech (Big 12 Championship)","6:00p","espn","texas_tech"]
+ ["Fri Dec 4","vs Texas Tech (Big 12 Championship)","6:00p","espn","texas_tech"],
+ ["Wed Dec 30","vs Miami/Texas Tech winner (Fiesta Bowl)","5:30p","max",""]
 ];
 
 var oppLogos={arizona:{src:"logos/ncaa/12.png",w:256,h:256},arizona_n:{src:"logos/nfl/ari.png",w:256,h:256},arizona_state:{src:"logos/ncaa/9.png",w:256,h:256},arkansas:{src:"logos/ncaa/8.png",w:256,h:256},atlanta:{src:"logos/nfl/atl.png",w:256,h:256},baltimore:{src:"logos/nfl/bal.png",w:256,h:256},baylor:{src:"logos/ncaa/239.png",w:256,h:256},buffalo:{src:"logos/nfl/buf.png",w:256,h:256},byu:{src:"logos/ncaa/252.png",w:256,h:256},carolina:{src:"logos/nfl/car.png",w:256,h:256},chicago:{src:"logos/nfl/chi.png",w:256,h:256},cincinnati:{src:"logos/nfl/cin.png",w:256,h:256},cincinnati_c:{src:"logos/ncaa/2132.png",w:256,h:256},cleveland:{src:"logos/nfl/cle.png",w:256,h:256},colorado:{src:"logos/ncaa/38.png",w:256,h:256},dallas:{src:"logos/nfl/dal.png",w:256,h:256},denver:{src:"logos/nfl/den.png",w:256,h:256},detroit:{src:"logos/nfl/det.png",w:256,h:256},green_bay:{src:"logos/nfl/gb.png",w:256,h:256},houston:{src:"logos/nfl/hou.png",w:256,h:256},houston_c:{src:"logos/ncaa/248.png",w:256,h:256},idaho:{src:"logos/ncaa/70.png",w:256,h:256},indianapolis:{src:"logos/nfl/ind.png",w:256,h:256},iowa_state:{src:"logos/ncaa/66.png",w:256,h:256},jacksonville:{src:"logos/nfl/jax.png",w:256,h:256},kansas:{src:"logos/ncaa/2305.png",w:256,h:256},kansas_city:{src:"logos/nfl/kc.png",w:256,h:256},kansas_state:{src:"logos/ncaa/2306.png",w:256,h:256},la_chargers:{src:"logos/nfl/lac.png",w:256,h:256},la_rams:{src:"logos/nfl/lar.png",w:256,h:256},las_vegas:{src:"logos/nfl/lv.png",w:256,h:256},lsu:{src:"logos/ncaa/99.png",w:256,h:256},miami:{src:"logos/nfl/mia.png",w:256,h:256},miami_c:{src:"logos/ncaa/2390.png",w:256,h:256},minnesota:{src:"logos/nfl/min.png",w:256,h:256},nevada:{src:"logos/ncaa/2440.png",w:256,h:256},new_england:{src:"logos/nfl/ne.png",w:256,h:256},new_orleans:{src:"logos/nfl/no.png",w:256,h:256},ny_giants:{src:"logos/nfl/nyg.png",w:256,h:256},ny_jets:{src:"logos/nfl/nyj.png",w:256,h:256},oklahoma_state:{src:"logos/ncaa/197.png",w:256,h:256},philadelphia:{src:"logos/nfl/phi.png",w:256,h:256},pittsburgh:{src:"logos/nfl/pit.png",w:256,h:256},san_francisco:{src:"logos/nfl/sf.png",w:256,h:256},seattle:{src:"logos/nfl/sea.png",w:256,h:256},southern_utah:{src:"logos/ncaa/253.png",w:256,h:256},tampa_bay:{src:"logos/nfl/tb.png",w:256,h:256},tcu:{src:"logos/ncaa/2628.png",w:256,h:256},tennessee:{src:"logos/nfl/ten.png",w:256,h:256},texas_tech:{src:"logos/ncaa/2641.png",w:256,h:256},ucf:{src:"logos/ncaa/2116.png",w:256,h:256},ucla:{src:"logos/ncaa/26.png",w:256,h:256},utah:{src:"logos/ncaa/254.png",w:256,h:256},utah_state:{src:"logos/ncaa/328.png",w:256,h:256},utah_tech:{src:"logos/ncaa/3101.png",w:256,h:256},washington:{src:"logos/nfl/wsh.png",w:256,h:256},weber_state:{src:"logos/ncaa/2692.png",w:256,h:256},west_virginia:{src:"logos/ncaa/277.png",w:256,h:256},wisconsin:{src:"logos/ncaa/275.png",w:256,h:256},wyoming:{src:"logos/ncaa/2751.png",w:256,h:256}};
@@ -789,6 +796,7 @@ function fillTable(id,rows,team){
     var wkLbl;
     if(isPre) wkLbl='Preseason';
     else if(/Big 12/i.test(r[1])) wkLbl='Big 12 Champ';
+    else if(/Fiesta Bowl/i.test(r[1])) wkLbl='CFP QF';
     else {
       wkNum++; wkLbl='Week '+wkNum;
       var an=/\(([^)]+)\)/.exec(r[1]);
@@ -804,6 +812,7 @@ function fillTable(id,rows,team){
       var ol=oppLogos[r[4]];
       oLogo="<img src='"+ol.src+"' class='cal-logo' alt=''>";
     }
+    if(!oLogo&&r.length>4&&!r[4]) oLogo="<span class='opp-tbd'>"+oppName.replace(/\s*\([^)]*\)/,'').replace('Texas Tech','TTU')+"</span>";
     var tLogo='';
     if(tl&&tl.src) tLogo="<img src='"+tl.src+"' class='cal-logo'>";
     var visLogo=isAway?tLogo:oLogo, homeLogo=isAway?oLogo:tLogo;
@@ -1568,12 +1577,14 @@ document.querySelectorAll('.inline-tv-logo').forEach(function(img){
 
 /* --- checklist --- */
 var plan=[
- ["PHASE","By Dec 28"],
- ["item","c11","Cancel <b>ESPN</b> if both teams are done","Keep it if a team is still playing","0","off","espn"],
+ ["PHASE","By Dec 19"],
+ ["item","c18","Start <b>HBO Max</b> Standard","$19.84 with tax · for the TNT playoff games","0","on","max"],
  ["PHASE","Dec 29"],
- ["item","c16","Keep <b>ESPN</b> through Jan 28","$38.62, only if a team is still playing","0","opt","espn"],
+ ["item","c16","Let <b>ESPN</b> renew","$38.62 · covers through Jan 28","0","on","espn"],
+ ["PHASE","By Jan 18"],
+ ["item","c19","Cancel <b>HBO Max</b>","Before it renews Jan 19","0","off","max"],
  ["PHASE","By Jan 28"],
- ["item","c17","Cancel <b>ESPN</b>","Unless the Steelers make the Super Bowl","0","off","espn"],
+ ["item","c17","Cancel <b>ESPN</b>","After the Jan 25 title game on ABC","0","off","espn"],
  ["PHASE","After the season"],
  ["item","c12","Turn off <b>Sunday Ticket</b> auto-renew","Or it bills about $480 next August","0","off","yt"]
 ];
@@ -1587,7 +1598,7 @@ var plan=[
   var afterLastFox=lastFox?new Date(lastFox.getTime()+864e5):null;
   var K={c4:'2026-08-01',c1:'2026-08-11',c2:'2026-08-27',c3:'2026-09-01',c5:'2026-09-16',c15:'2026-09-30',
     c14:'2026-11-13',
-    c8:'2026-10-23',c9:'2026-10-25',c10:afterLastFox?key(afterLastFox):'2026-11-28',c11:'2026-12-28',c16:'2026-12-29',c17:'2027-01-28',c12:'2027-02-01'};
+    c8:'2026-10-23',c9:'2026-10-25',c10:afterLastFox?key(afterLastFox):'2026-11-28',c18:'2026-12-19',c16:'2026-12-29',c19:'2027-01-18',c17:'2027-01-28',c12:'2027-02-01'};
   var pairs=[];for(var i=0;i<plan.length;i+=2)pairs.push({p:plan[i],it:plan[i+1],k:K[plan[i+1][1]]||'9999',n:i});
   pairs.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:a.n-b.n;});
   plan=[];pairs.forEach(function(x){plan.push(x.p,x.it);});
