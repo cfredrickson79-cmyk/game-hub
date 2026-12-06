@@ -87,6 +87,10 @@ nav.tabs button.alert-tog.show{display:flex}
 .cfp-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
 .cfp-dot{width:6px;height:6px;border-radius:3px;background:#d0d0d0;transition:width .2s}
 .cfp-dot.on{width:18px;background:#888}
+.cfp-cap{font-size:.66rem;color:#999;margin:0 0 3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfp-col .cfp-t.cfp-x .sd,.cfp-col .cfp-t.cfp-x img,.cfp-col .cfp-t.cfp-x .ck{display:none}
+.cfp-col .cfp-t.cfp-x .nm{grid-column:1/-1;padding-left:4px}
+.cfp-tag.off{color:#1a7f37;background:#e6f4ea}
 .cfp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .cfp-top .cfp-tag{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cfp-hint{font-size:.75rem;color:#999;white-space:nowrap}
@@ -1194,11 +1198,16 @@ setTimeout(liveSchedule,0);
 var CFP=(function(){
   var FALLBACK={tag:'Expected bracket · consensus',after:'2026-11-25',seeds:[[61,'Georgia'],[254,'Utah'],[87,'Notre Dame'],[2390,'Miami'],[251,'Texas'],[2633,'Tennessee'],[84,'Indiana'],[154,'Wake Forest'],[252,'BYU'],[2641,'Texas Tech'],[2294,'Iowa'],[68,'Boise State']]};
   var FALLBACK_G5=[68,'Boise State'];
+  var OFFICIAL={tag:'Official bracket · Dec 6',seeds:[[61,'Georgia'],[254,'Utah'],[87,'Notre Dame'],[154,'Wake Forest'],[251,'Texas'],[2633,'Tennessee'],[2390,'Miami'],[252,'BYU'],[84,'Indiana'],[2641,'Texas Tech'],[2294,'Iowa'],[68,'Boise State']]};
+  var SHORT={'Notre Dame':'ND','Wake Forest':'Wake','Tennessee':'Tenn','Texas Tech':'TTU','Boise State':'Boise','Georgia':'UGA','Indiana':'IU'};
+  var META={f2:'Fri Dec 18 · 6:00p · ESPN',f4:'Sat Dec 19 · 10:00a · ABC',f1:'Sat Dec 19 · 1:30p · TNT',f3:'Sat Dec 19 · 5:30p · TNT',
+    q2:'Fiesta · Dec 30 · 5:30p · TNT',q3:'Cotton · Jan 1 · 10:00a · TNT',q1:'Peach · Jan 1 · 2:00p · ABC',q4:'Rose · Jan 1 · 6:00p · ESPN',
+    s1:'Jan 14 or 15 · 5:30p',s2:'Jan 14 or 15 · 5:30p',ch:'Mon Jan 25 · 5:30p · ABC'};
   var P4={'1':1,'4':1,'5':1,'8':1},INDEP='18';
   var card=document.querySelector('.cfp-card');if(!card)return null;
   var th=card.querySelector('.teamhead'),body=card.querySelector('.cfp-body');
   var hl=card.querySelector('.conf-hlogo');if(hl&&customLogos.utes&&customLogos.utes.src)hl.src=customLogos.utes.src;
-  var D=FALLBACK,picks={},loadedAt=0;
+  var D=OFFICIAL,picks={},loadedAt=0;
   var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function sig(){return D.seeds.map(function(x){return x[0];}).join('-');}
   function loadPicks(){try{var o=JSON.parse(localStorage.getItem('cfpPicks')||'{}');picks=o.sig===sig()?(o.p||{}):{};}catch(e){picks={};}}
@@ -1218,7 +1227,7 @@ var CFP=(function(){
     return field.map(function(t){return [t.id,t.nm];});
   }
   function fetchRanks(){
-    if(Date.now()-loadedAt<5*60000)return;loadedAt=Date.now();
+    if(D===OFFICIAL)return;if(Date.now()-loadedAt<5*60000)return;loadedAt=Date.now();
     fetch('https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
       var c=(j.rankings||[]).filter(function(r){return r.type==='cfp';})[0];if(!c||!c.ranks||c.ranks.length<12)return;
       var d=new Date(c.date);if(c.date<FALLBACK.after)return;var seeds=seedsFrom(c.ranks);if(seeds.length!==12)return;
@@ -1229,16 +1238,18 @@ var CFP=(function(){
   /* game tree: each game has two slots; a slot is a seed number or another game id */
   var G={f1:[5,12],f2:[8,9],f3:[7,10],f4:[6,11],q1:[1,'f2'],q4:[4,'f1'],q2:[2,'f3'],q3:[3,'f4'],s1:['q1','q4'],s2:['q2','q3'],ch:['s1','s2']};
   var LBL={f1:'5/12 winner',f2:'8/9 winner',f3:'7/10 winner',f4:'6/11 winner',q1:'QF winner',q4:'QF winner',q2:'QF winner',q3:'QF winner',s1:'Semi winner',s2:'Semi winner'};
-  function slot(v){if(typeof v==='number')return team(v);var w=picks[v];if(w&&inGame(v,w))return team(w);return {sd:'',id:0,nm:LBL[v],tbd:true,from:v};}
+  function sn(n){var t=team(n);return t?(SHORT[t.nm]||t.nm):n;}
+  function wlbl(v){var g=G[v];if(v.charAt(0)==='f')return 'Winner: '+sn(g[0])+'/'+sn(g[1]);if(v.charAt(0)==='q')return 'Winner: '+sn(g[0])+' game';if(v==='s1')return 'Winner: '+sn(1)+'/'+sn(4);if(v==='s2')return 'Winner: '+sn(2)+'/'+sn(3);return LBL[v];}
+  function slot(v){if(typeof v==='number')return team(v);var w=picks[v];if(w&&inGame(v,w))return team(w);return {sd:'',id:0,nm:wlbl(v),tbd:true,from:v};}
   function inGame(g,sd){return G[g].some(function(v){var t=slot(v);return t&&t.sd===sd;});}
   function hasUtah(v){var t=slot(v);if(t&&t.id===254)return true;if(t&&t.tbd&&G[t.from])return G[t.from].some(hasUtah);return false;}
   function row(g,x){var me=x.id===254,won=!x.tbd&&picks[g]===x.sd,lost=!x.tbd&&picks[g]&&picks[g]!==x.sd&&inGame(g,picks[g]);
     var src='logos/ncaa/'+x.id+'.png',fb='https://a.espncdn.com/i/teamlogos/ncaa/500/'+x.id+'.png';
     return '<div class="cfp-t'+(me?' me':'')+(x.tbd?' cfp-x':' cfp-pick')+(won?' won':'')+(lost?' lost':'')+'"'+(x.tbd?'':' data-g="'+g+'" data-sd="'+x.sd+'"')+'><span class="sd">'+x.sd+'</span>'+(x.id?'<img src="'+src+'" alt="" onerror="if(this.src!==\''+fb+'\')this.src=\''+fb+'\'">':'<img alt="">')+'<span class="nm">'+x.nm+'</span><span class="ck">'+(won?'&#10003;':'')+'</span></div>';}
   function game(g){var a=slot(G[g][0]),b=slot(G[g][1]);return '<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'">'+row(g,a)+row(g,b)+'</div>';}
-  var COLS=[['First round','Dec 18–19',['f2','f1','f3','f4']],['Quarterfinals','Dec 30 · Jan 1',['q1','q4','q2','q3']],['Semifinals','Jan 14 · 15',['s1','s2']],['Title','Jan 25 · Las Vegas',['ch']]];
+  var COLS=[['First round','Dec 18–19',['f2','f1','f3','f4']],['Quarterfinals','Dec 30 · Jan 1',['q1','q4','q2','q3']],['Semifinals','Jan 14 · 15',['s1','s2']],['Title','Las Vegas',['ch']]];
   var PARENT={f2:'q1',f1:'q4',f3:'q2',f4:'q3',q1:'s1',q4:'s1',q2:'s2',q3:'s2',s1:'ch',s2:'ch'};
-  function game(g){return '<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'" data-gm="'+g+'">'+row(g,slot(G[g][0]))+row(g,slot(G[g][1]))+'</div>';}
+  function game(g){return '<div class="cfp-gw">'+(META[g]?'<div class="cfp-cap">'+META[g]+'</div>':'')+'<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'" data-gm="'+g+'">'+row(g,slot(G[g][0]))+row(g,slot(G[g][1]))+'</div></div>';}
   function lines(){
     var tr=body.querySelector('.cfp-track'),sv=body.querySelector('.cfp-lines');if(!tr||!sv)return;
     var R=tr.getBoundingClientRect(),W=tr.scrollWidth,H=tr.scrollHeight,d='',du='';
@@ -1256,7 +1267,7 @@ var CFP=(function(){
   function render(){
     var old=body.querySelector('.cfp-track');if(old)lastScroll=old.scrollLeft;
     var champ=picks.ch&&inGame('ch',picks.ch)?team(picks.ch):null;
-    var h='<div class="cfp-top"><span class="cfp-tag">'+D.tag+'</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
+    var h='<div class="cfp-top"><span class="cfp-tag'+(D===OFFICIAL?' off':'')+'">'+D.tag+'</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
     h+='<div class="cfp-track"><svg class="cfp-lines" aria-hidden="true"></svg>';
     COLS.forEach(function(c){h+='<div class="cfp-col"><div class="cfp-rd"><span>'+c[0]+'</span><span>'+c[1]+'</span></div><div class="cfp-games">'+c[2].map(game).join('')+'</div></div>';});
     h+='</div><div class="cfp-dots"><span class="cfp-dot on"></span><span class="cfp-dot"></span><span class="cfp-dot"></span></div>';
