@@ -317,6 +317,11 @@ td.opp{line-height:1.3;vertical-align:middle}
 .kick-card.pitt .kick-flank{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75)) drop-shadow(0 0 9px rgba(255,182,18,.3))}
 .kick-card.utes .kick-flank{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75)) drop-shadow(0 0 9px rgba(255,59,59,.3))}
 .kick-card.utes .kick-ghost{color:#3a1010}
+.kick-split{position:relative;display:block;filter:none}
+.kick-split img{position:absolute;width:33px;height:33px;object-fit:contain;filter:drop-shadow(0 0 .6px rgba(255,255,255,.75)) drop-shadow(0 0 7px rgba(255,59,59,.3))}
+.kick-split .ks-a{left:0;top:0}
+.kick-split .ks-b{right:0;bottom:0}
+.kick-split .ks-line{position:absolute;left:50%;top:50%;width:1.5px;height:74px;background:#5a606b;transform:translate(-50%,-50%) rotate(45deg)}
 .kick-lbl{display:block;font-size:.56rem;letter-spacing:.1em;color:#8a8f98;margin-top:3px}
 #coming-up-content{display:none}
 .head-clock{display:flex;align-items:flex-start;gap:2px;margin-left:auto;margin-right:10px}
@@ -699,7 +704,7 @@ var utes=[
  ["Sat Nov 21","at TCU","7:00p","fox","tcu"],
  ["Fri Nov 27","vs West Virginia","7:00p","fox","west_virginia"],
  ["Fri Dec 4","vs Texas Tech (Big 12 Championship)","6:00p","espn","texas_tech"],
- ["Wed Dec 30","vs Miami/Texas Tech winner (Fiesta Bowl)","5:30p","max",""]
+ ["Wed Dec 30","vs Miami/Texas Tech winner (Fiesta Bowl)","5:30p","max","miami_c|texas_tech"]
 ];
 
 var oppLogos={arizona:{src:"logos/ncaa/12.png",w:256,h:256},arizona_n:{src:"logos/nfl/ari.png",w:256,h:256},arizona_state:{src:"logos/ncaa/9.png",w:256,h:256},arkansas:{src:"logos/ncaa/8.png",w:256,h:256},atlanta:{src:"logos/nfl/atl.png",w:256,h:256},baltimore:{src:"logos/nfl/bal.png",w:256,h:256},baylor:{src:"logos/ncaa/239.png",w:256,h:256},buffalo:{src:"logos/nfl/buf.png",w:256,h:256},byu:{src:"logos/ncaa/252.png",w:256,h:256},carolina:{src:"logos/nfl/car.png",w:256,h:256},chicago:{src:"logos/nfl/chi.png",w:256,h:256},cincinnati:{src:"logos/nfl/cin.png",w:256,h:256},cincinnati_c:{src:"logos/ncaa/2132.png",w:256,h:256},cleveland:{src:"logos/nfl/cle.png",w:256,h:256},colorado:{src:"logos/ncaa/38.png",w:256,h:256},dallas:{src:"logos/nfl/dal.png",w:256,h:256},denver:{src:"logos/nfl/den.png",w:256,h:256},detroit:{src:"logos/nfl/det.png",w:256,h:256},green_bay:{src:"logos/nfl/gb.png",w:256,h:256},houston:{src:"logos/nfl/hou.png",w:256,h:256},houston_c:{src:"logos/ncaa/248.png",w:256,h:256},idaho:{src:"logos/ncaa/70.png",w:256,h:256},indianapolis:{src:"logos/nfl/ind.png",w:256,h:256},iowa_state:{src:"logos/ncaa/66.png",w:256,h:256},jacksonville:{src:"logos/nfl/jax.png",w:256,h:256},kansas:{src:"logos/ncaa/2305.png",w:256,h:256},kansas_city:{src:"logos/nfl/kc.png",w:256,h:256},kansas_state:{src:"logos/ncaa/2306.png",w:256,h:256},la_chargers:{src:"logos/nfl/lac.png",w:256,h:256},la_rams:{src:"logos/nfl/lar.png",w:256,h:256},las_vegas:{src:"logos/nfl/lv.png",w:256,h:256},lsu:{src:"logos/ncaa/99.png",w:256,h:256},miami:{src:"logos/nfl/mia.png",w:256,h:256},miami_c:{src:"logos/ncaa/2390.png",w:256,h:256},minnesota:{src:"logos/nfl/min.png",w:256,h:256},nevada:{src:"logos/ncaa/2440.png",w:256,h:256},new_england:{src:"logos/nfl/ne.png",w:256,h:256},new_orleans:{src:"logos/nfl/no.png",w:256,h:256},ny_giants:{src:"logos/nfl/nyg.png",w:256,h:256},ny_jets:{src:"logos/nfl/nyj.png",w:256,h:256},oklahoma_state:{src:"logos/ncaa/197.png",w:256,h:256},philadelphia:{src:"logos/nfl/phi.png",w:256,h:256},pittsburgh:{src:"logos/nfl/pit.png",w:256,h:256},san_francisco:{src:"logos/nfl/sf.png",w:256,h:256},seattle:{src:"logos/nfl/sea.png",w:256,h:256},southern_utah:{src:"logos/ncaa/253.png",w:256,h:256},tampa_bay:{src:"logos/nfl/tb.png",w:256,h:256},tcu:{src:"logos/ncaa/2628.png",w:256,h:256},tennessee:{src:"logos/nfl/ten.png",w:256,h:256},texas_tech:{src:"logos/ncaa/2641.png",w:256,h:256},ucf:{src:"logos/ncaa/2116.png",w:256,h:256},ucla:{src:"logos/ncaa/26.png",w:256,h:256},utah:{src:"logos/ncaa/254.png",w:256,h:256},utah_state:{src:"logos/ncaa/328.png",w:256,h:256},utah_tech:{src:"logos/ncaa/3101.png",w:256,h:256},washington:{src:"logos/nfl/wsh.png",w:256,h:256},weber_state:{src:"logos/ncaa/2692.png",w:256,h:256},west_virginia:{src:"logos/ncaa/277.png",w:256,h:256},wisconsin:{src:"logos/ncaa/275.png",w:256,h:256},wyoming:{src:"logos/ncaa/2751.png",w:256,h:256}};
@@ -889,7 +894,7 @@ function fillTable(id,rows,team){
       var ol=oppLogos[r[4]];
       oLogo="<img src='"+ol.src+"' class='cal-logo' alt=''>";
     }
-    if(!oLogo&&r.length>4&&!r[4]) oLogo="<span class='opp-tbd'>"+oppName.replace(/\s*\([^)]*\)/,'').replace('Texas Tech','TTU')+"</span>";
+    if(!oLogo&&r.length>4&&(!r[4]||r[4].indexOf('|')>0)) oLogo="<span class='opp-tbd'>"+oppName.replace(/\s*\([^)]*\)/,'').replace('Texas Tech','TTU')+"</span>";
     var tLogo='';
     if(tl&&tl.src) tLogo="<img src='"+tl.src+"' class='cal-logo'>";
     var visLogo=isAway?tLogo:oLogo, homeLogo=isAway?oLogo:tLogo;
@@ -1219,10 +1224,13 @@ function renderKickClocks(){
     var oSrc=((next.r.length>4&&next.r[4]&&oppLogos[next.r[4]])?oppLogos[next.r[4]].src:null);
     var tImg=tSrc?'<img class="kick-flank" src="'+tSrc+'" alt="'+t.label+'">':'';
     var oImg=oSrc?'<img class="kick-flank" src="'+oSrc+'" alt="">':'';
+    if(!oSrc&&next.r[4]&&next.r[4].indexOf('|')>0){var two=next.r[4].split('|').map(function(k){return oppLogos[k]?oppLogos[k].src:'';});
+      oImg='<span class="kick-flank kick-split"><img class="ks-a" src="'+two[0]+'" alt=""><i class="ks-line"></i><img class="ks-b" src="'+two[1]+'" alt=""></span>';}
     var visImg=isAway?tImg:oImg, homeImg=isAway?oImg:tImg;
     var svc=(typeof SVC_META!=='undefined'&&SVC_META[next.r[3]])?SVC_META[next.r[3]].label:'';
     var oppDisp=next.r[1].replace(/^(vs |at )/,'').replace(/\s*\([^)]*\)/g,'').trim();
     if(t.key==='pitt'&&NFLNICK[next.r[4]]) oppDisp=NFLNICK[next.r[4]];
+    oppDisp=oppDisp.replace('Texas Tech winner','TTU');
     h+='<div class="kick-card '+t.key+'" data-kick="'+next.k.getTime()+'">'+
       '<div class="kick-head">'+
       '<span class="kick-title">'+t.label+' '+(isAway?'at':'vs')+' '+oppDisp+'</span>'+
