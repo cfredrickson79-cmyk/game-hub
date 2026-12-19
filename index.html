@@ -81,7 +81,7 @@ nav.tabs button.alert-tog.show{display:flex}
 .cfp-games{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
 .cfp-col .cfp-g{margin:0;background:var(--card)}
 .cfp-col .cfp-g.ute{box-shadow:none;border-width:1.5px}
-.cfp-col .cfp-g .cfp-t{grid-template-columns:16px 20px minmax(0,1fr) 12px;gap:5px;padding:6px 6px;font-size:.82rem}
+.cfp-col .cfp-g .cfp-t{grid-template-columns:16px 20px minmax(0,1fr) minmax(12px,auto);gap:5px;padding:6px 6px;font-size:.82rem}
 .cfp-col .cfp-t img{width:20px;height:20px}
 .cfp-col .cfp-t .sd{font-size:.7rem}
 .cfp-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
@@ -101,6 +101,9 @@ nav.tabs button.alert-tog.show{display:flex}
 .cfp-t.won{background:rgba(46,160,67,.08)}.cfp-t.won .nm{font-weight:800}
 .cfp-t.lost{opacity:.4}
 .cfp-t .ck{color:#2ea043;font-weight:800;text-align:right}
+.cfp-t .ck.sc{color:inherit;font-weight:700;font-variant-numeric:tabular-nums;font-size:.78rem}
+.cfp-t.won .ck.sc{color:#2ea043}
+.cfp-cap.live{color:#CC0000;font-weight:700}
 .cfp-champ{margin-top:10px;padding:10px 12px;border-radius:10px;background:#f6f6f6;font-size:.9rem;text-align:center}
 .cfp-champ.me{background:#CC0000;color:#fff}
 
@@ -1224,7 +1227,7 @@ var CFP=(function(){
   var card=document.querySelector('.cfp-card');if(!card)return null;
   var th=card.querySelector('.teamhead'),body=card.querySelector('.cfp-body');
   var hl=card.querySelector('.conf-hlogo');if(hl&&customLogos.utes&&customLogos.utes.src)hl.src=customLogos.utes.src;
-  var D=OFFICIAL,picks={},loadedAt=0;
+  var D=OFFICIAL,picks={},loadedAt=0,RES={},SC={},LIVE={};
   var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function sig(){return D.seeds.map(function(x){return x[0];}).join('-');}
   function loadPicks(){try{var o=JSON.parse(localStorage.getItem('cfpPicks')||'{}');picks=o.sig===sig()?(o.p||{}):{};}catch(e){picks={};}}
@@ -1257,16 +1260,19 @@ var CFP=(function(){
   var LBL={f1:'5/12 winner',f2:'8/9 winner',f3:'7/10 winner',f4:'6/11 winner',q1:'QF winner',q4:'QF winner',q2:'QF winner',q3:'QF winner',s1:'Semi winner',s2:'Semi winner'};
   function sn(n){var t=team(n);return t?(SHORT[t.nm]||t.nm):n;}
   function wlbl(v){var g=G[v];if(v.charAt(0)==='f')return 'Winner: '+sn(g[0])+'/'+sn(g[1]);if(v.charAt(0)==='q')return 'Winner: '+sn(g[0])+' game';if(v==='s1')return 'Winner: '+sn(1)+'/'+sn(4);if(v==='s2')return 'Winner: '+sn(2)+'/'+sn(3);return LBL[v];}
-  function slot(v){if(typeof v==='number')return team(v);var w=picks[v];if(w&&inGame(v,w))return team(w);return {sd:'',id:0,nm:wlbl(v),tbd:true,from:v};}
+  function win(g){return RES[g]||picks[g];}
+  function slot(v){if(typeof v==='number')return team(v);var w=win(v);if(w&&inGame(v,w))return team(w);return {sd:'',id:0,nm:wlbl(v),tbd:true,from:v};}
   function inGame(g,sd){return G[g].some(function(v){var t=slot(v);return t&&t.sd===sd;});}
   function hasUtah(v){var t=slot(v);if(t&&t.id===254)return true;if(t&&t.tbd&&G[t.from])return G[t.from].some(hasUtah);return false;}
-  function row(g,x){var me=x.id===254,won=!x.tbd&&picks[g]===x.sd,lost=!x.tbd&&picks[g]&&picks[g]!==x.sd&&inGame(g,picks[g]);
+  function row(g,x){var me=x.id===254,w=win(g),done=!!RES[g],won=!x.tbd&&w===x.sd,lost=!x.tbd&&w&&w!==x.sd&&inGame(g,w),s=SC[g]&&!x.tbd?SC[g][x.sd]:undefined;
     var src='logos/ncaa/'+x.id+'.png',fb='https://a.espncdn.com/i/teamlogos/ncaa/500/'+x.id+'.png';
-    return '<div class="cfp-t'+(me?' me':'')+(x.tbd?' cfp-x':' cfp-pick')+(won?' won':'')+(lost?' lost':'')+'"'+(x.tbd?'':' data-g="'+g+'" data-sd="'+x.sd+'"')+'><span class="sd">'+x.sd+'</span>'+(x.id?'<img src="'+src+'" alt="" onerror="if(this.src!==\''+fb+'\')this.src=\''+fb+'\'">':'<img alt="">')+'<span class="nm">'+x.nm+'</span><span class="ck">'+(won?'&#10003;':'')+'</span></div>';}
+    return '<div class="cfp-t'+(me?' me':'')+(x.tbd?' cfp-x':done||LIVE[g]?' cfp-done':' cfp-pick')+(won?' won':'')+(lost?' lost':'')+'"'+(x.tbd||done||LIVE[g]?'':' data-g="'+g+'" data-sd="'+x.sd+'"')+'><span class="sd">'+x.sd+'</span>'+(x.id?'<img src="'+src+'" alt="" onerror="if(this.src!==\''+fb+'\')this.src=\''+fb+'\'">':'<img alt="">')+'<span class="nm">'+x.nm+'</span>'+(s!==undefined?'<span class="ck sc">'+s+'</span>':'<span class="ck">'+(won?'&#10003;':'')+'</span>')+'</div>';}
   function game(g){var a=slot(G[g][0]),b=slot(G[g][1]);return '<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'">'+row(g,a)+row(g,b)+'</div>';}
   var COLS=[['First round','Dec 18–19',['f2','f1','f3','f4']],['Quarterfinals','Dec 30 · Jan 1',['q1','q4','q2','q3']],['Semifinals','Jan 14 · 15',['s1','s2']],['Title','Las Vegas',['ch']]];
   var PARENT={f2:'q1',f1:'q4',f3:'q2',f4:'q3',q1:'s1',q4:'s1',q2:'s2',q3:'s2',s1:'ch',s2:'ch'};
-  function game(g){return '<div class="cfp-gw">'+(META[g]?'<div class="cfp-cap">'+META[g]+'</div>':'')+'<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'" data-gm="'+g+'">'+row(g,slot(G[g][0]))+row(g,slot(G[g][1]))+'</div></div>';}
+  function cap(g){var m=META[g]||'',b=/^[A-Z][a-z]+ ·/.test(m)&&!/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan) /.test(m)?m.split(' · ')[0]+' · ':'';
+    if(LIVE[g])return '<div class="cfp-cap live">'+b+'Live · '+LIVE[g]+'</div>';if(RES[g])return '<div class="cfp-cap">'+b+'Final</div>';return m?'<div class="cfp-cap">'+m+'</div>':'';}
+  function game(g){return '<div class="cfp-gw">'+cap(g)+'<div class="cfp-g'+(hasUtah(G[g][0])||hasUtah(G[g][1])?' ute':'')+'" data-gm="'+g+'">'+row(g,slot(G[g][0]))+row(g,slot(G[g][1]))+'</div></div>';}
   function lines(){
     var tr=body.querySelector('.cfp-track'),sv=body.querySelector('.cfp-lines');if(!tr||!sv)return;
     var R=tr.getBoundingClientRect(),W=tr.scrollWidth,H=tr.scrollHeight,d='',du='';
@@ -1283,12 +1289,12 @@ var CFP=(function(){
   var lastScroll=0;
   function render(){
     var old=body.querySelector('.cfp-track');if(old)lastScroll=old.scrollLeft;
-    var champ=picks.ch&&inGame('ch',picks.ch)?team(picks.ch):null;
+    var cw=win('ch'),champ=cw&&inGame('ch',cw)?team(cw):null;
     var h='<div class="cfp-top"><span class="cfp-tag'+(D===OFFICIAL?' off':'')+'">'+D.tag+'</span>'+(Object.keys(picks).length?'<a class="cfp-reset">Reset picks</a>':'<span class="cfp-hint">Tap a team to pick</span>')+'</div>';
     h+='<div class="cfp-track"><svg class="cfp-lines" aria-hidden="true"></svg>';
     COLS.forEach(function(c){h+='<div class="cfp-col"><div class="cfp-rd"><span>'+c[0]+'</span><span>'+c[1]+'</span></div><div class="cfp-games">'+c[2].map(game).join('')+'</div></div>';});
     h+='</div><div class="cfp-dots"><span class="cfp-dot on"></span><span class="cfp-dot"></span><span class="cfp-dot"></span></div>';
-    if(champ)h+='<div class="cfp-champ'+(champ.id===254?' me':'')+'">Your champion: <b>'+champ.nm+'</b></div>';
+    if(champ)h+='<div class="cfp-champ'+(champ.id===254?' me':'')+'">'+(RES.ch?'Champion':'Your champion')+': <b>'+champ.nm+'</b></div>';
     body.innerHTML=h;
     var tr=body.querySelector('.cfp-track');tr.scrollLeft=lastScroll;
     tr.addEventListener('scroll',dots,{passive:true});
@@ -1299,13 +1305,46 @@ var CFP=(function(){
   body.addEventListener('click',function(e){
     if(e.target.closest('.cfp-reset')){picks={};savePicks();render();return;}
     var r=e.target.closest('.cfp-pick');if(!r)return;var g=r.getAttribute('data-g'),sd=+r.getAttribute('data-sd');
-    if(picks[g]===sd)delete picks[g];else picks[g]=sd;
+    if(RES[g]||LIVE[g])return;if(picks[g]===sd)delete picks[g];else picks[g]=sd;
     Object.keys(G).forEach(function(k){if(picks[k]&&!inGame(k,picks[k]))delete picks[k];});
     Object.keys(G).forEach(function(k){if(picks[k]&&!inGame(k,picks[k]))delete picks[k];});
     Object.keys(G).forEach(function(k){if(picks[k]&&!inGame(k,picks[k]))delete picks[k];});
     savePicks();render();
   });
-  loadPicks();render();
+  /* Real results: ESPN's CFP scoreboard (week 999 = the 11 playoff games). Finished games lock in as winners,
+     live games show the score. Checks every minute while a playoff game is on or about to start, else every 10 min,
+     and right away when the app comes back on screen. */
+  var SB='https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=999&groups=80';
+  var ORDER=['f1','f2','f3','f4','q1','q2','q3','q4','s1','s2','ch'],pollT=0,lastPoll=0,UTE_OPP={2390:'miami_c',2641:'texas_tech'};
+  function seedOf(id){for(var i=0;i<D.seeds.length;i++)if(+D.seeds[i][0]===+id)return i+1;return 0;}
+  function rs(v){return typeof v==='number'?v:(RES[v]||0);}
+  function gameFor(a,b){for(var i=0;i<ORDER.length;i++){var g=ORDER[i],x=rs(G[g][0]),y=rs(G[g][1]);if((x===a&&y===b)||(x===b&&y===a))return g;}return null;}
+  function prune(){for(var n=0;n<4;n++)Object.keys(G).forEach(function(k){if(picks[k]&&(RES[k]||!inGame(k,picks[k])))delete picks[k];});}
+  function uteOpp(){var w=RES.f3,t=w&&team(w),k=t&&UTE_OPP[t.id];if(!k||typeof utes==='undefined')return;
+    utes.forEach(function(r){if(/Fiesta Bowl/.test(r[1])&&r[4]!==k){r[1]='vs '+t.nm+' (Fiesta Bowl)';r[4]=k;
+      try{renderTables();renderComingUp();renderKickClocks();}catch(e){}}});}
+  function fetchResults(){
+    lastPoll=Date.now();clearTimeout(pollT);var hot=false;
+    return fetch(SB+'&_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+      var nR={},nS={},nL={},now=Date.now(),evs=(j.events||[]).slice().sort(function(a,b){return new Date(a.date)-new Date(b.date);});
+      var saveR=RES;RES=nR;
+      for(var pass=0;pass<4;pass++)evs.forEach(function(e){var c=(e.competitions||[])[0];if(!c)return;var st=(c.status&&c.status.type)||{},cs=c.competitors||[];
+        var t=new Date(e.date).getTime();
+        if(pass===0&&(st.state==='in'||(st.state==='pre'&&t-now<20*60000&&now-t<8*3600000)))hot=true;
+        if(cs.length!==2||!cs[0].team||!cs[1].team)return;var a=seedOf(cs[0].team.id),b=seedOf(cs[1].team.id);if(!a||!b)return;
+        var g=gameFor(a,b);if(!g||nR[g])return;
+        if(st.state==='in'||st.completed){var o={};o[a]=+cs[0].score||0;o[b]=+cs[1].score||0;nS[g]=o;}
+        if(st.completed){var w=cs[0].winner?a:cs[1].winner?b:0;if(w)nR[g]=w;}
+        else if(st.state==='in')nL[g]=(st.shortDetail||'').replace(/ - /,' ');});
+      var changed=JSON.stringify([saveR,SC,LIVE])!==JSON.stringify([nR,nS,nL]);
+      SC=nS;LIVE=nL;
+      if(changed){prune();savePicks();render();uteOpp();}
+    }).catch(function(){}).then(function(){pollT=setTimeout(tick,hot?60000:10*60000);});
+  }
+  function tick(){if(document.visibilityState==='visible')fetchResults();else pollT=setTimeout(tick,60000);}
+  loadPicks();render();fetchResults();
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-lastPoll>20000)fetchResults();});
+  window.addEventListener('pageshow',function(e){if(e.persisted)fetchResults();});
   th.addEventListener('click',function(){var c=th.classList.toggle('collapsed');body.classList.toggle('collapsed',c);if(!c){requestAnimationFrame(lines);fetchRanks();}});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!th.classList.contains('collapsed'))fetchRanks();});
   return {refresh:fetchRanks};
