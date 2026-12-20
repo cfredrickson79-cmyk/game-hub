@@ -1014,12 +1014,13 @@ var CONF=(function(){
               when:when(ev.date,c.timeValid===false||ev.timeValid===false),
               conf:!!(afc[h]&&afc[a]),div:AFCN.indexOf(h)>=0&&AFCN.indexOf(a)>=0,link:espnLink(ev,'nfl')});});
           games.sort(function(p,q){return p.ts-q.ts;});
-          /* ESPN's standings feed can lag hours behind a final (a Steelers tie showed as 8-5 for a while). Each game on the
-             scoreboard carries the team's record right after it, so when that has more games than the standings, count
-             that final ourselves, ties included. */
-          fin.sort(function(p,q){return p.ts-q.ts;}).forEach(function(g){g.t.forEach(function(s){
-            var b=team[s[0]],r=rec(s[1]);if(!b||r[0]+r[1]+r[2]<=b.w+b.l+b.t)return;
-            b.w=r[0];b.l=r[1];b.t=r[2];var k=s[2]>s[3]?0:s[2]<s[3]?1:2;
+          /* ESPN's standings (and even its scoreboard records) can lag hours behind a final. The finished games themselves
+             are the truth: if a team has more finals this season than its standings record counts, add the newest missing
+             results ourselves, ties included. */
+          var byT={};fin.sort(function(p,q){return p.ts-q.ts;}).forEach(function(g){g.t.forEach(function(s){if(team[s[0]])(byT[s[0]]=byT[s[0]]||[]).push([g,s]);});});
+          Object.keys(byT).forEach(function(ab){var b=team[ab],L=byT[ab],miss=L.length-(b.w+b.l+b.t);
+            L.slice(Math.max(0,L.length-miss)).forEach(function(x){if(miss<=0)return;var g=x[0],s=x[1];var k=s[2]>s[3]?0:s[2]<s[3]?1:2;
+            if(k===0)b.w++;else if(k===1)b.l++;else b.t++;
             if(g.div){if(k===0)b.dw++;else if(k===1)b.dl++;else b.dt++;}
             if(g.conf){if(k===0)b.cw++;else if(k===1)b.cl++;else b.ct++;}});});
           m.base=team;m.h2h=h2h;m.week=games.length?w:null;m.games=games;m.rest=rest;m.afc=afc;m.loaded=true;
