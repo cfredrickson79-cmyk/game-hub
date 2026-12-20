@@ -964,6 +964,7 @@ var CONF=(function(){
   function stats(e){var s={};(e.stats||[]).forEach(function(x){s[x.type]=x;});return s;}
   function rec(s){var m=/^(\d+)-(\d+)(?:-(\d+))?$/.exec(s||'');return m?[+m[1],+m[2],+(m[3]||0)]:[0,0,0];}
   function pct(w,l,t){var g=w+l+t;return g?(w+t/2)/g:0;}
+  function tot(c){var r=(c.records||[]).filter(function(x){return x.type==='total'||x.name==='overall';})[0]||(c.records||[])[0];return r?r.summary:'';}
   function score(c){var s=c.score;if(s&&typeof s==='object')s=s.displayValue;return s==null?'':String(s);}
   var nflLogo=function(ab){return 'logos/nfl/'+ab.toLowerCase()+'.png';};
   var cfbLogo=function(id){return 'logos/ncaa/'+id+'.png';};
@@ -998,10 +999,12 @@ var CONF=(function(){
       return cur.then(function(x){var w=x[1],past=[];for(var i=1;i<w;i++)past.push(i);
         return Promise.all(past.map(function(i){return getJ(wkUrl(i)).catch(function(){return {};});})).then(function(ps){
           /* finals between division teams (head-to-head) and this week's games */
-          var h2h=[],games=[];
+          var h2h=[],games=[],fin=[];
           ps.concat([x[0]]).forEach(function(d){(d.events||[]).forEach(function(ev){var c=ev.competitions[0],cs=c.competitors||[];
             var H=cs.filter(function(y){return y.homeAway==='home';})[0],A=cs.filter(function(y){return y.homeAway==='away';})[0];if(!H||!A)return;
             var h=H.team.abbreviation,a=A.team.abbreviation;
+            if(c.status.type.completed&&(AFCN.indexOf(h)>=0||AFCN.indexOf(a)>=0))fin.push({ts:Date.parse(ev.date),t:[[h,tot(H),+score(H),+score(A)],[a,tot(A),+score(A),+score(H)]],
+              div:AFCN.indexOf(h)>=0&&AFCN.indexOf(a)>=0,conf:!!(afc[h]&&afc[a])});
             if(c.status.type.completed&&AFCN.indexOf(h)>=0&&AFCN.indexOf(a)>=0){var hs=+score(H),as=+score(A);if(hs!==as)h2h.push(hs>as?[h,a]:[a,h]);}});});
           (x[0].events||[]).forEach(function(ev){var c=ev.competitions[0],cs=c.competitors||[];
             var H=cs.filter(function(y){return y.homeAway==='home';})[0],A=cs.filter(function(y){return y.homeAway==='away';})[0];if(!H||!A)return;
@@ -1011,6 +1014,14 @@ var CONF=(function(){
               when:when(ev.date,c.timeValid===false||ev.timeValid===false),
               conf:!!(afc[h]&&afc[a]),div:AFCN.indexOf(h)>=0&&AFCN.indexOf(a)>=0,link:espnLink(ev,'nfl')});});
           games.sort(function(p,q){return p.ts-q.ts;});
+          /* ESPN's standings feed can lag hours behind a final (a Steelers tie showed as 8-5 for a while). Each game on the
+             scoreboard carries the team's record right after it, so when that has more games than the standings, count
+             that final ourselves, ties included. */
+          fin.sort(function(p,q){return p.ts-q.ts;}).forEach(function(g){g.t.forEach(function(s){
+            var b=team[s[0]],r=rec(s[1]);if(!b||r[0]+r[1]+r[2]<=b.w+b.l+b.t)return;
+            b.w=r[0];b.l=r[1];b.t=r[2];var k=s[2]>s[3]?0:s[2]<s[3]?1:2;
+            if(g.div){if(k===0)b.dw++;else if(k===1)b.dl++;else b.dt++;}
+            if(g.conf){if(k===0)b.cw++;else if(k===1)b.cl++;else b.ct++;}});});
           m.base=team;m.h2h=h2h;m.week=games.length?w:null;m.games=games;m.rest=rest;m.afc=afc;m.loaded=true;
         });
       });
@@ -1112,10 +1123,15 @@ var CONF=(function(){
   }
   function open(k){var m=M[k],box=body(k);if(m.loaded||m.loading)return;m.loading=true;
     box.innerHTML='<div class="cf-msg">Loading standings…</div>';
-    CFG[k].load().then(function(){render(k,false);}).catch(function(){m.loading=false;box.innerHTML='<div class="cf-msg">Standings are unavailable right now. Close and reopen this section to try again.</div>';});}
+    CFG[k].load().then(function(){m.at=Date.now();render(k,false);}).catch(function(){m.loading=false;box.innerHTML='<div class="cf-msg">Standings are unavailable right now. Close and reopen this section to try again.</div>';});}
   document.querySelectorAll('.conf-card .teamhead').forEach(function(th){var card=th.parentElement,k=card.getAttribute('data-conf'),b=card.querySelector('.conf-body');
     th.classList.add('collapsed');b.classList.add('collapsed');
     th.addEventListener('click',function(){var c=th.classList.toggle('collapsed');b.classList.toggle('collapsed',c);if(!c)open(k);});});
+  /* the home-screen app resumes without reloading, so refresh loaded standings when it comes back on screen and every 5 min while open */
+  function again(){if(document.visibilityState!=='visible')return;Object.keys(M).forEach(function(k){var m=M[k];
+    if(!m.loaded||Date.now()-(m.at||0)<120000||!document.querySelector('.conf-card[data-conf="'+k+'"]'))return;m.at=Date.now();
+    CFG[k].load().then(function(){render(k,false);}).catch(function(){});});}
+  document.addEventListener('visibilitychange',again);setInterval(again,5*60000);
   return {
     pick:function(k,id,key){var m=M[k],g=m.games.filter(function(x){return x.id===id;})[0];if(!g||g.done)return;
       if(m.picks[id]===key)delete m.picks[id];else m.picks[id]=key;render(k,true);},
