@@ -311,8 +311,11 @@ export async function tick(env, now, fetchFn) {
       const base = pick(kind === '72'
         ? two(id, '72 hours out', g.label, whenText(g), g)
         : two(id, 'Kickoff in 1 hour', g.label, p.time + ' MT', g), style);
+      // remember it before sending: if saving fails, nothing goes out, so a phone can never be alerted again every minute
+      st.sent[k] = now; dirty = true;
+      await env.GH.put('state', JSON.stringify(st));
       await broadcast(env, message(base, env, g.net, id + '|' + kind), ttl, now, fetchFn);
-      st.sent[k] = now; dirty = true; log.push('sent ' + base.title);
+      log.push('sent ' + base.title);
     }
   }
   // announcements, held 10p-7a MT
@@ -322,12 +325,14 @@ export async function tick(env, now, fetchFn) {
     const live = st.queue.filter(a => a.ts > now);
     if (live.length !== st.queue.length) { st.queue = live; dirty = true; }
     if (!quiet && st.queue.length) {
-      for (const a of st.queue) { const m = pick(a, style); await broadcast(env, message(m, env, a.net, a.id + '|ann'), 12 * HOUR, now, fetchFn); log.push('sent ' + m.title); }
-      st.queue = []; dirty = true;
+      const q = st.queue; st.queue = [];
+      await env.GH.put('state', JSON.stringify(st));
+      for (const a of q) { const m = pick(a, style); await broadcast(env, message(m, env, a.net, a.id + '|ann'), 12 * HOUR, now, fetchFn); log.push('sent ' + m.title); }
+      dirty = true;
     }
   }
   // prune sent keys for past games
-  for (const k in st.sent) { const ts = +k.split('|')[2]; if (ts < now - 2 * 24 * HOUR) { delete st.sent[k]; dirty = true; } }
+  for (const k in st.sent) { const ts = +k.split('|').pop(); /* last part: a game id can hold a "|" when the opponent is still one of two teams */ if (ts < now - 2 * 24 * HOUR) { delete st.sent[k]; dirty = true; } }
   if (dirty) await env.GH.put('state', JSON.stringify(st));
   return log;
 }
