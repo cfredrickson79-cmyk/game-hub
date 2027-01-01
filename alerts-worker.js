@@ -7,6 +7,7 @@ const ESPN = {
   pitt: ['23', 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/pit/schedule?season=2026&seasontype=2'],
   utes: ['254', 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/254/schedule?season=2026&seasontype=2']
 };
+const CFP_SB = 'https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=999&groups=80';
 const TEAM_LABEL = { pitt: 'Steelers', utes: 'Utes' };
 const APP_NAME = { espn: 'ESPN', fox: 'Fox One', yt: 'YouTube TV', prime: 'Prime Video', pcock: 'Peacock', nfl: 'NFL+', max: 'Max', pplus: 'Paramount+' };
 const REFRESH_MS = 15 * 60 * 1000;
@@ -65,6 +66,36 @@ function parseRows(html, name) {
   const m = new RegExp('var ' + name + '=(\\[[\\s\\S]*?\\n\\]);').exec(html);
   return m ? JSON.parse(m[1]) : [];
 }
+/* Utes playoff path, built from ESPN's playoff scoreboard: after each Utes win the next game appears by itself.
+   Opponent = the winner of the feeding game, or both teams ("a|b") until it is decided. A loss adds nothing. */
+function utesNext(evs){
+  var T={61:['georgia','Georgia'],87:['notre_dame','Notre Dame'],154:['wake_forest','Wake Forest'],251:['texas','Texas'],252:['byu','BYU'],2294:['iowa','Iowa']};
+  var PATH=[[/Fiesta Bowl/,/Sugar Bowl/,/Cotton Bowl/,'Sugar Bowl','cfp-semi'],[/Sugar Bowl/,/National Championship/,/Orange Bowl/,'National Championship','cfp-final']];
+  function find(re){return (evs||[]).filter(function(e){return re.test(JSON.stringify(((e.competitions||[])[0]||{}).notes||[]));})[0];}
+  function win(e){var c=e&&e.competitions[0];if(!c||!c.status.type.completed)return 0;var w=c.competitors.filter(function(x){return x.winner;})[0];return w?+w.team.id:0;}
+  var f=new Intl.DateTimeFormat('en-US',{timeZone:'America/Denver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}),out=[];
+  PATH.forEach(function(p){
+    if(win(find(p[0]))!==254)return;
+    var e=find(p[1]),fd=find(p[2]);if(!e||!fd)return;
+    var w=win(fd),ids=w?[w]:fd.competitions[0].competitors.map(function(x){return +x.team.id;}),t=ids.map(function(i){return T[i];});
+    var known=t.length&&t.every(Boolean),o={};
+    f.formatToParts(new Date(e.date)).forEach(function(x){o[x.type]=x.value;});
+    var n=JSON.stringify(e.competitions[0].broadcasts||[]),c=e.competitions[0].competitors,me=c.filter(function(x){return +x.team.id===254;})[0];
+    out.push([o.weekday+' '+o.month+' '+o.day,'vs '+(known?t.map(function(x){return x[1];}).join('/')+(w?'':' winner'):'TBD')+' ('+p[3]+')',
+      o.hour+':'+o.minute+String(o.dayPeriod||'').charAt(0).toLowerCase(),/TNT|TBS|truTV|MAX/i.test(n)?'max':'espn',known?t.map(function(x){return x[0];}).join('|'):'',p[4]]);
+  });
+  return out;
+}
+/* put those rows into the schedule; true if anything changed */
+function mergeUtesNext(rows,evs){
+  var ch=false;
+  utesNext(evs).forEach(function(n){
+    var i=-1;rows.forEach(function(r,k){if(r[5]===n[5])i=k;});
+    if(i<0){rows.push(n);ch=true;}
+    else if(JSON.stringify(rows[i])!==JSON.stringify(n)){rows[i]=n;ch=true;}
+  });
+  return ch;
+}
 function rowKickoff(r) {
   const dm = /^[A-Z][a-z]{2} ([A-Z][a-z]{2}) (\d{1,2})$/.exec(r[0] || '');
   const tm = /^(\d{1,2}):(\d{2})([ap])$/.exec(r[2] || '');
@@ -101,6 +132,7 @@ async function buildGames(fetchFn) {
   const html = await (await fetchFn(HUB_RAW + '?t=' + Date.now(), { cf: { cacheTtl: 0 } })).text();
   const rows = { pitt: parseRows(html, 'steel'), utes: parseRows(html, 'utes') };
   if (!rows.pitt.length || !rows.utes.length) throw new Error('hub schedule not found');
+  try { const r = await fetchFn(CFP_SB + '&_=' + Date.now(), { cf: { cacheTtl: 0 } }); if (r.ok) mergeUtesNext(rows.utes, (await r.json()).events || []); } catch (e) { /* keep the hub's own rows */ }
   const games = {};
   for (const team of ['pitt', 'utes']) {
     let evs = [];
@@ -110,9 +142,9 @@ async function buildGames(fetchFn) {
     } catch (e) { evs = []; }
     const used = {}; const seen = {};
     for (const r of rows[team]) {
-      if (!r[4] || /\(preseason\)/i.test(r[1])) continue;
+      if ((!r[4] && !r[5]) || /\(preseason\)/i.test(r[1])) continue;
       seen[r[4]] = (seen[r[4]] || 0) + 1;
-      const id = team + ':' + r[4] + ':' + seen[r[4]];
+      const id = r[5] ? team + ':' + r[5] : team + ':' + r[4] + ':' + seen[r[4]];
       const g = {
         id, team,
         label: TEAM_LABEL[team] + ' ' + r[1].replace(/\s*\([^)]*\)/g, '').trim(),
